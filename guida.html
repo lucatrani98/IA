@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ollama, Qwen e Open WebUI: guida all’installazione</title>
+<style>
+  :root {
+    --bg: #f3f6f8;
+    --surface: #ffffff;
+    --text: #17252f;
+    --muted: #55687a;
+    --line: #d5dee5;
+    --accent: #0b6e8a;
+    --accent-soft: #dcedf3;
+    --code-bg: #10222d;
+    --code-text: #d8ecf3;
+    --code-prompt: #6fc3dc;
+    --warn-bg: #fff4d6;
+    --warn-line: #e3b93c;
+    --tip-bg: #e3f3ea;
+    --tip-line: #3f9b6a;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1a22;
+      --surface: #152631;
+      --text: #e4eef3;
+      --muted: #9fb3c1;
+      --line: #27404f;
+      --accent: #6fc3dc;
+      --accent-soft: #1b3a48;
+      --code-bg: #08131a;
+      --code-text: #d8ecf3;
+      --code-prompt: #6fc3dc;
+      --warn-bg: #3a3014;
+      --warn-line: #a88a25;
+      --tip-bg: #16352a;
+      --tip-line: #3f9b6a;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.65 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 800px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 .75rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.35rem; line-height: 1.3; margin: 0 0 .6rem; }
+  h3 { font-size: 1.05rem; margin: 1.4rem 0 .4rem; }
+  p { margin: 0 0 1rem; max-width: 68ch; }
+  .intro { color: var(--muted); font-size: 1.05rem; margin-bottom: 1.5rem; }
+
+  nav.toc ul {
+    list-style: none; margin: 0 0 2.5rem; padding: 0;
+    display: flex; flex-wrap: wrap; gap: .5rem;
+  }
+  nav.toc a {
+    display: block;
+    padding: .3rem .8rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    text-decoration: none;
+    font-size: .92rem;
+  }
+  nav.toc a:hover { background: var(--accent-soft); }
+
+  .step {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 0 1rem;
+    padding-bottom: 2.2rem;
+    position: relative;
+  }
+  .step::before {
+    content: "";
+    position: absolute;
+    left: 1.2rem; top: 2.6rem; bottom: .2rem;
+    width: 2px;
+    background: var(--line);
+  }
+  .num {
+    width: 2.5rem; height: 2.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
+    display: grid; place-items: center;
+  }
+  .step-body { min-width: 0; }
+  .step-body > h2 { margin-top: .35rem; }
+
+  section.plain {
+    border-top: 2px solid var(--line);
+    padding-top: 2rem;
+    margin-top: .5rem;
+    margin-bottom: 2.5rem;
+  }
+  section.plain > h2 { font-size: 1.6rem; }
+
+  .code {
+    position: relative;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 8px;
+    margin: 0 0 1rem;
+  }
+  .code pre {
+    margin: 0;
+    padding: .9rem 4.6rem .9rem 1rem;
+    overflow-x: auto;
+    font: 15px/1.6 ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace;
+  }
+  .code pre span.p { color: var(--code-prompt); user-select: none; }
+  .copy {
+    position: absolute;
+    top: .5rem; right: .5rem;
+    background: transparent;
+    color: var(--code-text);
+    border: 1px solid #3b5a6b;
+    border-radius: 6px;
+    padding: .2rem .65rem;
+    font: inherit;
+    font-size: .85rem;
+    cursor: pointer;
+  }
+  .copy:hover { background: #1d3948; }
+  .copy:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .copy.done { background: var(--accent); color: #08131a; border-color: var(--accent); }
+
+  code.i {
+    background: var(--accent-soft);
+    padding: .1rem .4rem;
+    border-radius: 4px;
+    font: .9em ui-monospace, Consolas, monospace;
+    overflow-wrap: anywhere;
+  }
+  a { color: var(--accent); }
+  ul.plain-list { margin: 0 0 1rem; padding-left: 1.3rem; max-width: 68ch; }
+  ul.plain-list li { margin-bottom: .35rem; }
+  ol.how { margin: 0 0 1rem; padding-left: 1.4rem; }
+  ol.how > li { margin-bottom: .8rem; max-width: 68ch; }
+  ol.how > li > .code { margin-top: .5rem; margin-bottom: .3rem; }
+
+  .callout {
+    padding: .75rem 1rem;
+    border-radius: 0 6px 6px 0;
+    margin: 0 0 1rem;
+    max-width: 68ch;
+    border-left: 4px solid var(--tip-line);
+    background: var(--tip-bg);
+  }
+  .callout.warn { border-left-color: var(--warn-line); background: var(--warn-bg); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .variant {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: .2rem 1.1rem 1rem;
+    margin: 1rem 0;
+  }
+  .variant > h3 { margin-top: .9rem; }
+
+  .table-wrap { overflow-x: auto; margin: .5rem 0 1.2rem; }
+  table { border-collapse: collapse; width: 100%; background: var(--surface); }
+  th, td { text-align: left; padding: .65rem .9rem; border: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--accent-soft); }
+  td:first-child { min-width: 9rem; }
+
+  footer { color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+
+  @media (max-width: 520px) {
+    body { font-size: 16px; }
+    h1 { font-size: 1.7rem; }
+    .step { grid-template-columns: 2rem 1fr; gap: 0 .75rem; }
+    .num { width: 2rem; height: 2rem; font-size: .9rem; }
+    .step::before { left: .95rem; top: 2.2rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Ollama, Qwen e Open WebUI</h1>
+<p class="intro">Procedura in 7 passi per installare Ollama, scaricare un modello Qwen e usarlo con Open WebUI, una chat nel browser, da soli o dalla rete locale. Vale per Ubuntu, Linux Mint, Debian e derivate; richiede circa 30 minuti più il download del modello (3–23 GB).</p>
+
+<nav class="toc" aria-label="Indice">
+  <ul>
+    <li><a href="#requisiti">Requisiti</a></li>
+    <li><a href="#installa">Installa</a></li>
+    <li><a href="#gpu">GPU</a></li>
+    <li><a href="#configura">Configura</a></li>
+    <li><a href="#modello">Modello</a></li>
+    <li><a href="#rete">Rete</a></li>
+    <li><a href="#openwebui">Open WebUI</a></li>
+    <li><a href="#altro-modello">Altro modello</a></li>
+    <li><a href="#manutenzione">Manutenzione e problemi</a></li>
+  </ul>
+</nav>
+
+<!-- 1 -->
+<section class="step" id="requisiti">
+  <div class="num">1</div>
+  <div class="step-body">
+    <h2>Requisiti</h2>
+    <p>La memoria decide quale modello puoi usare: il modello deve stare tutto in RAM, o nella memoria della GPU se presente.</p>
+    <ul class="plain-list">
+      <li>Linux a 64 bit: Ubuntu 22.04 o successivo, Linux Mint 21 o successivo, Debian 12.</li>
+      <li>Un utente con permessi sudo e connessione a Internet per il download.</li>
+      <li>Spazio su disco sufficiente per uno o due modelli (da 7 a 23 GB ciascuno, vedi passo 5).</li>
+      <li>GPU NVIDIA facoltativa: accelera molto, ma Ollama funziona anche solo con la CPU.</li>
+    </ul>
+    <p>Controlla memoria, disco e processore:</p>
+    <div class="code"><pre><code><span class="p">$ </span>free -h
+<span class="p">$ </span>df -h /
+<span class="p">$ </span>lscpu | grep -E "Model name|Socket"</code></pre><button class="copy" type="button">Copia</button></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="step" id="installa">
+  <div class="num">2</div>
+  <div class="step-body">
+    <h2>Installa Ollama</h2>
+    <p>Lo script ufficiale installa il programma e crea il servizio <code class="i">ollama</code>, che parte da solo a ogni avvio.</p>
+    <div class="code"><pre><code><span class="p">$ </span>sudo apt update
+<span class="p">$ </span>sudo apt install -y curl
+<span class="p">$ </span>curl -fsSL https://ollama.com/install.sh | sh</code></pre><button class="copy" type="button">Copia</button></div>
+    <p>Verifica che sia installato e in esecuzione:</p>
+    <div class="code"><pre><code><span class="p">$ </span>ollama --version
+<span class="p">$ </span>systemctl status ollama</code></pre><button class="copy" type="button">Copia</button></div>
+    <p>Lo stato deve essere <code class="i">active (running)</code>. Esci dalla schermata con il tasto <code class="i">q</code>.</p>
+    <div class="callout">
+      <p><strong>Poco spazio sul disco di sistema?</strong> Ollama salva i modelli in <code class="i">/usr/share/ollama/.ollama/models</code>. Puoi spostarli su un altro disco aggiungendo al passo 4 la riga <code class="i">Environment="OLLAMA_MODELS=/percorso/modelli"</code>; la cartella deve appartenere all’utente <code class="i">ollama</code>:</p>
+      <div class="code" style="margin-bottom:0"><pre><code><span class="p">$ </span>sudo chown -R ollama:ollama /percorso/modelli</code></pre><button class="copy" type="button">Copia</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="step" id="gpu">
+  <div class="num">3</div>
+  <div class="step-body">
+    <h2>Driver della GPU NVIDIA (facoltativo)</h2>
+    <p>Basta il driver: Ollama include già le librerie CUDA e usa la GPU in automatico. Se non hai una GPU NVIDIA, salta questo passo.</p>
+    <p>Su Ubuntu e Debian, da terminale:</p>
+    <div class="code"><pre><code><span class="p">$ </span>sudo ubuntu-drivers install
+<span class="p">$ </span>sudo reboot</code></pre><button class="copy" type="button">Copia</button></div>
+    <p>Su Linux Mint puoi usare anche la grafica: Menu → Amministrazione → Gestore di driver → driver NVIDIA consigliato → Applica, poi riavvia.</p>
+    <p>Dopo il riavvio:</p>
+    <div class="code"><pre><code><span class="p">$ </span>nvidia-smi
+<span class="p">$ </span>sudo systemctl restart ollama</code></pre><button class="copy" type="button">Copia</button></div>
+    <p><code class="i">nvidia-smi</code> deve mostrare la scheda e la sua memoria. Se Ollama continua a non usare la GPU, rilancia lo script del passo 2: aggiorna Ollama e mantiene modelli e impostazioni.</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="step" id="configura">
+  <div class="num">4</div>
+  <div class="step-body">
+    <h2>Configura il servizio</h2>
+    <p>Cinque impostazioni rendono Ollama raggiungibile dalla rete, con contesto ampio e più utenti contemporanei.</p>
+    <ol class="how">
+      <li>Apri l’editor delle impostazioni del servizio:
+        <div class="code"><pre><code><span class="p">$ </span>sudo systemctl edit ollama</code></pre><button class="copy" type="button">Copia</button></div>
+      </li>
+      <li>Nel file che si apre, incolla queste righe nello spazio vuoto tra la riga <code class="i">### Anything between here…</code> e la riga <code class="i">### Edits below this comment will be discarded</code>:
+        <div class="code"><pre><code>[Service]
+Environment="OLLAMA_HOST=0.0.0.0:11434"
+Environment="OLLAMA_CONTEXT_LENGTH=32768"
+Environment="OLLAMA_KEEP_ALIVE=24h"
+Environment="OLLAMA_NUM_PARALLEL=4"
+Environment="OLLAMA_MAX_QUEUE=64"</code></pre><button class="copy" type="button">Copia</button></div>
+      </li>
+      <li>Salva con <code class="i">Ctrl+O</code> e Invio, esci con <code class="i">Ctrl+X</code>, poi applica:
+        <div class="code"><pre><code><span class="p">$ </span>sudo systemctl daemon-reload
+<span class="p">$ </span>sudo systemctl restart ollama
+<span class="p">$ </span>systemctl show ollama | grep Environment</code></pre><button class="copy" type="button">Copia</button></div>
+      </li>
+    </ol>
+    <p>L’ultimo comando deve mostrare tutte e cinque le variabili.</p>
+
+    <div class="table-wrap"><table>
+      <thead><tr><th>Variabile</th><th>Cosa fa</th></tr></thead>
+      <tbody>
+        <tr><td><code class="i">OLLAMA_HOST</code></td><td>Accetta connessioni dalla rete, non solo dalla macchina stessa</td></tr>
+        <tr><td><code class="i">OLLAMA_CONTEXT_LENGTH</code></td><td>Alza il contesto: il valore predefinito è basso e taglia in silenzio i testi lunghi</td></tr>
+        <tr><td><code class="i">OLLAMA_KEEP_ALIVE</code></td><td>Tiene il modello in memoria per 24 ore: risposte immediate</td></tr>
+        <tr><td><code class="i">OLLAMA_NUM_PARALLEL</code></td><td>Fino a 4 risposte contemporanee; senza GPU la potenza si divide tra gli utenti</td></tr>
+        <tr><td><code class="i">OLLAMA_MAX_QUEUE</code></td><td>Le richieste in eccesso aspettano in coda invece di essere rifiutate</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="callout">
+      <p>Le righe che iniziano con <code class="i">#</code> (anche <code class="i"># [Service]</code>) e tutto ciò che sta sotto <em>“Edits below this comment will be discarded”</em> vengono ignorati. Se le variabili non compaiono nella verifica, il testo è finito nella parte sbagliata del file.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="step" id="modello">
+  <div class="num">5</div>
+  <div class="step-body">
+    <h2>Scarica un modello Qwen</h2>
+    <p>Su sola CPU conviene il modello MoE <code class="i">qwen3.6:35b</code>: ha 35 miliardi di parametri ma ne usa circa 3 per parola, quindi è veloce.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Modello</th><th>Download</th><th>Quando usarlo</th></tr></thead>
+      <tbody>
+        <tr><td><code class="i">qwen3.5:9b</code></td><td>7 GB</td><td>Piccolo e rapido, per prove e risposte brevi</td></tr>
+        <tr><td><code class="i">qwen3.8:27b</code></td><td>18 GB</td><td>Il più capace; ideale con GPU da 24 GB, lento su sola CPU</td></tr>
+        <tr><td><code class="i">qwen3.6:35b</code></td><td>23 GB</td><td>Il migliore senza GPU (MoE, circa 3 mld di parametri attivi)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Dimensioni dei download in versione Q4 (predefinita di Ollama). Serve qualche GB in più per il contesto e per gli altri programmi.</p>
+    <p>Scarica il modello e aprilo in chat:</p>
+    <div class="code"><pre><code><span class="p">$ </span>ollama pull qwen3.6:35b
+<span class="p">$ </span>ollama run qwen3.6:35b</code></pre><button class="copy" type="button">Copia</button></div>
+    <p>Scrivi una domanda per provarlo; <code class="i">/bye</code> per uscire. Controlla dove gira e quanto è veloce:</p>
+    <div class="code"><pre><code><span class="p">$ </span>ollama ps
+<span class="p">$ </span>ollama run qwen3.6:35b --verbose</code></pre><button class="copy" type="button">Copia</button></div>
+    <p>In <code class="i">ollama ps</code> la colonna PROCESSOR indica <code class="i">100% GPU</code>, <code class="i">100% CPU</code> o una divisione tra le due. Con <code class="i">--verbose</code>, dopo ogni risposta compare <code class="i">eval rate</code>: i token al secondo, utile per confrontare modelli e impostazioni.</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="step" id="rete">
+  <div class="num">6</div>
+  <div class="step-body">
+    <h2>Apri la rete locale</h2>
+    <p>Serve solo se altri PC o Open WebUI in Docker devono raggiungere Ollama. Se usi tutto sulla stessa macchina con la variante A del passo 7, salta questo passo: <code class="i">localhost</code> non passa dal firewall.</p>
+    <p>Firewall: sostituisci <code class="i">192.168.1.0/24</code> con la tua rete. La seconda regola serve solo se usi Open WebUI in Docker sulla stessa macchina.</p>
+    <div class="code"><pre><code><span class="p">$ </span>sudo ufw allow from 192.168.1.0/24 to any port 11434 proto tcp
+<span class="p">$ </span>sudo ufw allow from 172.17.0.0/16 to any port 11434 proto tcp
+<span class="p">$ </span>sudo ufw enable
+<span class="p">$ </span>sudo ufw status</code></pre><button class="copy" type="button">Copia</button></div>
+    <p>Da un altro PC della rete (sostituisci l’IP del server):</p>
+    <div class="code"><pre><code><span class="p">$ </span>curl http://192.168.1.50:11434/api/tags</code></pre><button class="copy" type="button">Copia</button></div>
+    <p>Deve restituire l’elenco dei modelli installati. Attenzione: l’indirizzo è <code class="i">http</code>, non https. Con https il browser mostra l’errore <code class="i">SSL_ERROR_RX_RECORD_TOO_LONG</code>.</p>
+
+    <h3>Collegare programmi e script compatibili con OpenAI</h3>
+    <div class="table-wrap"><table>
+      <tbody>
+        <tr><td>Base URL</td><td><code class="i">http://192.168.1.50:11434/v1</code></td></tr>
+        <tr><td>API key</td><td>una qualsiasi: Ollama non la controlla</td></tr>
+        <tr><td>Modello</td><td><code class="i">qwen3.6:35b</code></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn">
+      <p><strong>Attenzione:</strong> la porta 11434 non ha password. Chiunque nella rete autorizzata dal firewall può usare il modello. Non aprirla mai verso Internet. Per avere account personali e chiavi revocabili, fai passare gli utenti da Open WebUI e lascia aperta solo la regola per Docker.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="step" id="openwebui">
+  <div class="num">7</div>
+  <div class="step-body">
+    <h2>Installa Open WebUI</h2>
+    <p>Open WebUI è la chat nel browser: account utente, cronologia, scelta del modello e documenti. Gira in Docker e si appoggia a Ollama.</p>
+    <p>Installa Docker (una volta sola):</p>
+    <div class="code"><pre><code><span class="p">$ </span>sudo apt install -y docker.io
+<span class="p">$ </span>sudo systemctl enable --now docker</code></pre><button class="copy" type="button">Copia</button></div>
+    <p>Scegli una variante.</p>
+
+    <div class="variant">
+      <h3>Variante A: sul portatile, per uso personale</h3>
+      <p>Open WebUI usa la rete del computer e parla con Ollama su localhost: non servono <code class="i">OLLAMA_HOST</code> né regole del firewall.</p>
+      <div class="code"><pre><code><span class="p">$ </span>sudo docker run -d --name open-webui --restart always --network=host \
+  -e OLLAMA_BASE_URL=http://127.0.0.1:11434 \
+  -v open-webui:/app/backend/data \
+  ghcr.io/open-webui/open-webui:main</code></pre><button class="copy" type="button">Copia</button></div>
+      <p>Indirizzo: <code class="i">http://localhost:8080</code></p>
+    </div>
+
+    <div class="variant">
+      <h3>Variante B: su un server, per più utenti in rete</h3>
+      <p>Richiede <code class="i">OLLAMA_HOST=0.0.0.0:11434</code> (passo 4) e la regola del firewall per <code class="i">172.17.0.0/16</code> (passo 6).</p>
+      <div class="code"><pre><code><span class="p">$ </span>sudo docker run -d --name open-webui --restart always -p 3000:8080 \
+  --add-host=host.docker.internal:host-gateway \
+  -e OLLAMA_BASE_URL=http://host.docker.internal:11434 \
+  -v open-webui:/app/backend/data \
+  ghcr.io/open-webui/open-webui:main
+<span class="p">$ </span>sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp</code></pre><button class="copy" type="button">Copia</button></div>
+      <p>Indirizzo: <code class="i">http://IP-del-server:3000</code> dagli altri PC, <code class="i">http://localhost:3000</code> dal server.</p>
+    </div>
+
+    <div class="callout">
+      <p>Gli errori più comuni nel comando sono un solo trattino in <code class="i">--add-host</code>, una <code class="i">-r</code> al posto di <code class="i">-e</code> e <code class="i">:mail</code> al posto di <code class="i">:main</code>.</p>
+    </div>
+
+    <h3>Primo avvio</h3>
+    <ol class="how">
+      <li>Controlla che il container sia attivo:
+        <div class="code"><pre><code><span class="p">$ </span>sudo docker ps
+<span class="p">$ </span>sudo docker logs -f open-webui</code></pre><button class="copy" type="button">Copia</button></div>
+        Al primo avvio lo stato è <code class="i">(health: starting)</code> per qualche minuto: è normale. Quando nei log compare <code class="i">Uvicorn running</code> è pronto; esci dai log con <code class="i">Ctrl+C</code>.
+      </li>
+      <li>Apri l’indirizzo della tua variante nel browser, sempre in <code class="i">http</code>.</li>
+      <li>Crea il tuo account: il primo account creato diventa l’amministratore.</li>
+      <li>In alto a sinistra scegli il modello Qwen e, dal menu del modello, <em>Imposta come predefinito</em>.</li>
+      <li>Lingua italiana: icona del profilo → Settings → General → Language → Italiano.</li>
+      <li>Variante B: Pannello Admin → Impostazioni → Generali → nuovi iscritti come <em>In attesa</em>, così approvi tu chi entra.</li>
+    </ol>
+
+    <h3>Se qualcosa non va</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Problema</th><th>Cosa fare</th></tr></thead>
+      <tbody>
+        <tr><td>Connection refused</td><td>Il container sta ancora partendo o si è fermato: <code class="i">sudo docker ps</code> e <code class="i">sudo docker logs --tail 40 open-webui</code></td></tr>
+        <tr><td>Errore SSL nel browser</td><td>Hai scritto https: usa http</td></tr>
+        <tr><td>Nessun modello nella lista</td><td>Variante B: controlla <code class="i">OLLAMA_HOST=0.0.0.0:11434</code> e la regola ufw per <code class="i">172.17.0.0/16</code></td></tr>
+        <tr><td>name already in use</td><td>Esiste già un container: <code class="i">sudo docker rm -f open-webui</code> e rilancia il comando</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- Nuova sezione -->
+<section class="plain" id="altro-modello">
+  <h2>Aggiungere un altro modello</h2>
+  <p>Puoi tenere installati quanti modelli vuoi, nei limiti dello spazio su disco. Ollama ne carica in memoria uno alla volta (o più, se c’è spazio) e Open WebUI te li mostra tutti in un menu.</p>
+
+  <h3>Scegli il modello e controlla che entri in memoria</h3>
+  <p>Cerca il nome sul sito <a href="https://ollama.com/library" target="_blank" rel="noopener">ollama.com/library</a>. Ogni modello ha più varianti, indicate dopo i due punti, per esempio <code class="i">llama3.2:3b</code> o <code class="i">mistral:7b</code>. Il numero davanti alla “b” indica i miliardi di parametri: più è alto, più il modello è capace e più memoria serve. Come regola pratica, il download in versione Q4 deve stare nella tua RAM (o nella memoria della GPU) con qualche GB di margine.</p>
+  <div class="code"><pre><code><span class="p">$ </span>free -h
+<span class="p">$ </span>nvidia-smi
+<span class="p">$ </span>df -h /</code></pre><button class="copy" type="button">Copia</button></div>
+
+  <h3>Scarica il modello</h3>
+  <p>Sostituisci <code class="i">nome:variante</code> con quello che hai scelto:</p>
+  <div class="code"><pre><code><span class="p">$ </span>ollama pull nome:variante</code></pre><button class="copy" type="button">Copia</button></div>
+  <p>Esempi:</p>
+  <div class="code"><pre><code><span class="p">$ </span>ollama pull llama3.2:3b
+<span class="p">$ </span>ollama pull mistral:7b
+<span class="p">$ </span>ollama pull qwen3.5:9b</code></pre><button class="copy" type="button">Copia</button></div>
+  <p>Se il nome non esiste, Ollama risponde con un errore: ricontrolla l’ortografia e la variante sul sito.</p>
+
+  <h3>Verifica che sia installato</h3>
+  <div class="code"><pre><code><span class="p">$ </span>ollama list</code></pre><button class="copy" type="button">Copia</button></div>
+
+  <h3>Provalo da terminale</h3>
+  <div class="code"><pre><code><span class="p">$ </span>ollama run nome:variante --verbose</code></pre><button class="copy" type="button">Copia</button></div>
+  <p>Scrivi una domanda; <code class="i">/bye</code> per uscire. In un secondo terminale controlla dove sta girando:</p>
+  <div class="code"><pre><code><span class="p">$ </span>ollama ps</code></pre><button class="copy" type="button">Copia</button></div>
+  <p>Se è molto lento, il modello è troppo grande per la tua macchina: scegline uno più piccolo.</p>
+
+  <h3>Usalo in Open WebUI</h3>
+  <p>Non serve configurare nulla. Ricarica la pagina del browser (F5), clicca sul nome del modello in alto a sinistra e scegli quello nuovo dall’elenco. Per renderlo predefinito, usa il menu del modello e scegli <em>Imposta come predefinito</em>. Se non compare, controlla <code class="i">OLLAMA_HOST</code> e la regola del firewall per Docker (variante B).</p>
+
+  <h3>Usalo da altri programmi (API)</h3>
+  <p>Cambia solo il campo Modello, lasciando invariati gli altri dati di collegamento del passo 6: <code class="i">nome:variante</code>.</p>
+
+  <h3>Gestire più modelli</h3>
+  <p>Con <code class="i">OLLAMA_KEEP_ALIVE=24h</code> il modello resta in memoria per 24 ore. Se ne usi più di uno e la memoria non basta per tenerli caricati insieme, scaricane uno a mano:</p>
+  <div class="code"><pre><code><span class="p">$ </span>ollama stop nome:variante</code></pre><button class="copy" type="button">Copia</button></div>
+  <p>Per vedere le informazioni di un modello (dimensione, contesto massimo, quantizzazione):</p>
+  <div class="code"><pre><code><span class="p">$ </span>ollama show nome:variante</code></pre><button class="copy" type="button">Copia</button></div>
+
+  <h3>Elimina un modello che non ti serve più</h3>
+  <div class="code"><pre><code><span class="p">$ </span>ollama rm nome:variante</code></pre><button class="copy" type="button">Copia</button></div>
+  <p>Il comando libera subito lo spazio su disco.</p>
+
+  <h3>Problemi frequenti</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Problema</th><th>Soluzione</th></tr></thead>
+    <tbody>
+      <tr><td><code class="i">pull model manifest: file does not exist</code></td><td>Nome o variante sbagliati: controlla su ollama.com/library.</td></tr>
+      <tr><td><code class="i">no space left on device</code></td><td>Spazio insufficiente: usa <code class="i">ollama rm</code> su un modello vecchio, o sposta i modelli con <code class="i">OLLAMA_MODELS</code> (vedi passo 2).</td></tr>
+      <tr><td>Il modello è lentissimo o dà errore di memoria</td><td>È troppo grande: scegli una variante più piccola o riduci <code class="i">OLLAMA_NUM_PARALLEL</code>.</td></tr>
+      <tr><td>Il modello nuovo non compare in Open WebUI</td><td>Ricarica la pagina, poi controlla con <code class="i">ollama list</code> che sia stato scaricato.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- Manutenzione -->
+<section class="plain" id="manutenzione">
+  <h2>Manutenzione e problemi</h2>
+  <p>Aggiornare Ollama significa rilanciare lo stesso script di installazione; aggiornare Open WebUI, ricreare il container. Modelli, utenti e chat restano.</p>
+
+  <h3>Comandi utili</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Operazione</th><th>Comando</th></tr></thead>
+    <tbody>
+      <tr><td>Aggiornare Ollama</td><td><code class="i">curl -fsSL https://ollama.com/install.sh | sh</code></td></tr>
+      <tr><td>Elenco dei modelli</td><td><code class="i">ollama list</code></td></tr>
+      <tr><td>Scaricare un modello</td><td><code class="i">ollama pull &lt;nome&gt;</code></td></tr>
+      <tr><td>Eliminare un modello</td><td><code class="i">ollama rm &lt;nome&gt;</code></td></tr>
+      <tr><td>Log in tempo reale</td><td><code class="i">journalctl -u ollama -f</code></td></tr>
+      <tr><td>Riavviare il servizio</td><td><code class="i">sudo systemctl restart ollama</code></td></tr>
+      <tr><td>Aggiornare Open WebUI</td><td><code class="i">sudo docker pull ghcr.io/open-webui/open-webui:main</code>, poi <code class="i">sudo docker rm -f open-webui</code> e di nuovo il <code class="i">docker run</code> del passo 7</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Problemi comuni</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Problema</th><th>Cosa fare</th></tr></thead>
+    <tbody>
+      <tr><td>Dagli altri PC non risponde</td><td>Controlla <code class="i">OLLAMA_HOST</code> con <code class="i">systemctl show ollama | grep Environment</code> e le regole con <code class="i">sudo ufw status</code></td></tr>
+      <tr><td>Open WebUI in Docker non vede i modelli</td><td>Manca la regola del firewall per <code class="i">172.17.0.0/16</code> (passo 6)</td></tr>
+      <tr><td>Risposte molto lente</td><td>Usa <code class="i">qwen3.6:35b</code> (MoE) invece di un modello denso, o aggiungi una GPU</td></tr>
+      <tr><td>Taglia i documenti lunghi</td><td>Aumenta <code class="i">OLLAMA_CONTEXT_LENGTH</code> e riavvia il servizio</td></tr>
+      <tr><td>GPU montata ma <code class="i">ollama ps</code> mostra 100% CPU</td><td>Verifica <code class="i">nvidia-smi</code>, poi rilancia lo script di installazione</td></tr>
+      <tr><td>Il modello non entra in memoria</td><td>Scegli un modello più piccolo o riduci <code class="i">OLLAMA_NUM_PARALLEL</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  Estratto dalla guida di installazione del server IA locale, modelli e versioni aggiornati a dicembre 2026.
+</footer>
+
+</main>
+
+<script>
+  // Copia il comando senza il simbolo "$ " iniziale
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.parentElement.querySelector('code').innerText
+        .split('\n').map(function (l) { return l.replace(/^\$ /, ''); }).join('\n');
+      var done = function () {
+        btn.textContent = 'Copiato';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = 'Copia'; btn.classList.remove('done'); }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {});
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    });
+  });
+</script>
+</body>
+</html>
